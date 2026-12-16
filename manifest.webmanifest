@@ -1,0 +1,14 @@
+{
+  "name": "Renewly: subscription tracker",
+  "short_name": "Renewly",
+  "description": "Track your subscriptions and bills, see what renews next and what it all costs. Private and offline.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3f5f4",
+  "theme_color": "#0f9b6e",
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icons/maskable.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}
