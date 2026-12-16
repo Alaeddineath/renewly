@@ -1,0 +1,11 @@
+{
+  "name": "renewly",
+  "version": "1.0.0",
+  "description": "Track subscriptions and bills in your browser: what renews next and what it all costs. No account, no server, works offline.",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "start": "python3 -m http.server 8000"
+  }
+}
