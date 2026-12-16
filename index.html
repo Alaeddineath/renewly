@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Renewly · subscription tracker</title>
+  <meta name="description" content="Track your subscriptions and bills: what renews next, what it all costs per month and per year. Private, offline, no account.">
+  <meta name="theme-color" content="#f3f5f4" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0c1117" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    // Apply the saved theme before the first paint, so there is no flash.
+    (function () {
+      try {
+        var s = JSON.parse(localStorage.getItem('renewly.v1') || '{}').settings || {};
+        if (s.theme === 'light' || s.theme === 'dark') document.documentElement.dataset.theme = s.theme;
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><use href="#i-logo"/></svg>
+      <div class="brand-text">
+        <span class="brand-name">Renewly</span>
+        <span class="brand-tag" data-i18n="tagline"></span>
+      </div>
+    </div>
+
+    <nav class="tabs" aria-label="Views">
+      <button class="tab" data-view="overview"><svg aria-hidden="true"><use href="#i-home"/></svg><span data-i18n="navOverview"></span></button>
+      <button class="tab" data-view="subs"><svg aria-hidden="true"><use href="#i-list"/></svg><span data-i18n="navSubs"></span></button>
+      <button class="tab" data-view="calendar"><svg aria-hidden="true"><use href="#i-cal"/></svg><span data-i18n="navCalendar"></span></button>
+    </nav>
+
+    <div class="top-actions">
+      <label class="lang-pick">
+        <svg aria-hidden="true"><use href="#i-globe"/></svg>
+        <select id="langSelect" data-i18n-aria="language"></select>
+      </label>
+      <button class="icon-btn" id="themeBtn" data-i18n-aria="toggleTheme"><svg aria-hidden="true"><use href="#i-moon"/></svg></button>
+      <button class="icon-btn" id="settingsBtn" data-i18n-aria="settings"><svg aria-hidden="true"><use href="#i-gear"/></svg></button>
+      <button class="btn primary add-btn" id="addBtn"><svg aria-hidden="true"><use href="#i-plus"/></svg><span data-i18n="add"></span></button>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section id="view-overview" class="view" aria-labelledby="h-overview"></section>
+    <section id="view-subs" class="view" hidden></section>
+    <section id="view-calendar" class="view" hidden></section>
+  </main>
+
+  <footer class="foot">
+    <p><svg aria-hidden="true"><use href="#i-lock"/></svg> <span data-i18n="privacy"></span></p>
+    <p class="keys" id="keysHint"></p>
+  </footer>
+
+  <button class="fab" id="fab" data-i18n-aria="addTitle"><svg aria-hidden="true"><use href="#i-plus"/></svg></button>
+
+  <!-- Add / edit -->
+  <dialog id="subDialog" class="sheet" aria-labelledby="subTitle">
+    <form id="subForm" method="dialog" novalidate>
+      <header class="sheet-head">
+        <h2 id="subTitle"></h2>
+        <button type="button" class="icon-btn" data-close data-i18n-aria="close"><svg aria-hidden="true"><use href="#i-x"/></svg></button>
+      </header>
+      <div class="sheet-body">
+        <div class="quick" id="quickWrap">
+          <p class="label" data-i18n="quickStart"></p>
+          <div class="quick-list" id="quickList"></div>
+        </div>
+
+        <div class="field">
+          <label for="f-name" data-i18n="name"></label>
+          <input id="f-name" name="name" maxlength="80" autocomplete="off" required>
+          <p class="err" id="e-name"></p>
+        </div>
+
+        <div class="row">
+          <div class="field grow">
+            <label for="f-amount" data-i18n="price"></label>
+            <input id="f-amount" name="amount" type="number" inputmode="decimal" min="0" step="0.01" required>
+            <p class="err" id="e-amount"></p>
+          </div>
+          <div class="field">
+            <label for="f-currency" data-i18n="currency"></label>
+            <select id="f-currency" name="currency"></select>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label for="f-every" data-i18n="billedEvery"></label>
+            <div class="joined">
+              <input id="f-every" name="every" type="number" min="1" max="366" step="1" value="1" inputmode="numeric">
+              <select id="f-unit" name="unit" aria-labelledby="f-every"></select>
+            </div>
+            <p class="err" id="e-every"></p>
+          </div>
+          <div class="field grow">
+            <label for="f-start" data-i18n="firstCharge"></label>
+            <input id="f-start" name="start" type="date" required>
+            <p class="err" id="e-start"></p>
+          </div>
+        </div>
+        <p class="hint" data-i18n="firstChargeHint"></p>
+
+        <div class="field">
+          <label for="f-category" data-i18n="category"></label>
+          <select id="f-category" name="category"></select>
+        </div>
+
+        <fieldset class="field">
+          <legend data-i18n="color"></legend>
+          <div class="swatches" id="swatches"></div>
+        </fieldset>
+
+        <label class="check">
+          <input type="checkbox" id="f-trial" name="trial">
+          <span class="check-box" aria-hidden="true"></span>
+          <span><span data-i18n="trialLabel"></span><small class="hint" data-i18n="trialHint"></small></span>
+        </label>
+
+        <div class="row">
+          <div class="field grow">
+            <label for="f-remind" data-i18n="remind"></label>
+            <select id="f-remind" name="remind"></select>
+          </div>
+          <div class="field grow">
+            <label for="f-end" data-i18n="endDate"></label>
+            <input id="f-end" name="end" type="date">
+            <p class="err" id="e-end"></p>
+          </div>
+        </div>
+        <p class="hint" data-i18n="endDateHint"></p>
+
+        <div class="field">
+          <label for="f-notes" data-i18n="notes"></label>
+          <textarea id="f-notes" name="notes" rows="2" maxlength="500"></textarea>
+        </div>
+
+        <div class="preview" id="preview" aria-live="polite"></div>
+      </div>
+      <footer class="sheet-foot">
+        <button type="button" class="btn ghost danger" id="deleteInForm" data-i18n="delete"></button>
+        <span class="spacer"></span>
+        <button type="button" class="btn ghost" data-close data-i18n="cancel"></button>
+        <button type="submit" class="btn primary" data-i18n="save"></button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- Settings -->
+  <dialog id="settingsDialog" class="sheet" aria-labelledby="setTitle">
+    <div class="sheet-inner">
+      <header class="sheet-head">
+        <h2 id="setTitle" data-i18n="settings"></h2>
+        <button type="button" class="icon-btn" data-close data-i18n-aria="close"><svg aria-hidden="true"><use href="#i-x"/></svg></button>
+      </header>
+      <div class="sheet-body" id="settingsBody"></div>
+    </div>
+  </dialog>
+
+  <input type="file" id="importFile" accept="application/json,.json" hidden>
+  <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+
+  <!-- Icons -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <linearGradient id="g-logo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34d399"/><stop offset="1" stop-color="#0ea5e9"/></linearGradient>
+    </defs>
+    <symbol id="i-logo" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="url(#g-logo)"/><path d="M22.5 11.5a8 8 0 1 0 1.3 7.2" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M23.6 7.6v4.6h-4.6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16" cy="16" r="2.4" fill="#fff"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="4.5" width="17" height="6" rx="2"/><rect x="3.5" y="13.5" width="17" height="6" rx="2"/></g></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></g></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.6 3.6 5.4 3.6 8.5s-1.1 5.9-3.6 8.5c-2.5-2.6-3.6-5.4-3.6-8.5s1.1-5.9 3.6-8.5z"/></g></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></g></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4.9a7.5 7.5 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.4A7.5 7.5 0 0 0 7 6.4l-2.4-.9-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-.9a7.5 7.5 0 0 0 2.6 1.5l.4 2.4h4l.4-2.4a7.5 7.5 0 0 0 2.6-1.5l2.4.9 2-3.4z"/></g></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-dots" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="5.5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="18.5" cy="12" r="1.8"/></g></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></g></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+    <symbol id="i-gift" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3.5" y="9" width="17" height="11" rx="1.5"/><path d="M2.5 9h19M12 9v11M12 9S10.5 4 8 4.5 7 9 12 9zm0 0s1.5-5 4-4.5S17 9 12 9z"/></g></symbol>
+    <symbol id="i-swap" viewBox="0 0 24 24"><path d="M7 7h12l-3-3M17 17H5l3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></g></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 15V4m0 0L7.5 8.5M12 4l4.5 4.5M5 20h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 6v12M15 6v12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  </svg>
+
+  <script src="core.js"></script>
+  <script src="io.js"></script>
+  <script src="i18n.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
